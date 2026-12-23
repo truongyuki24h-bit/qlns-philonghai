@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quản Lý Nhân sự - Bảo Vệ Phi Long Hải</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Tùy chỉnh thanh cuộn ngang cho bảng chấm công */
+        .table-container::-webkit-scrollbar {
+            height: 10px;
+            width: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 6px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 6px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Cố định cột bên trái và bên phải trên bảng chấm công */
+        .sticky-col-stt {
+            position: sticky;
+            left: 0;
+            z-index: 20;
+            width: 44px;
+            min-width: 44px;
+        }
+        .sticky-col-name {
+            position: sticky;
+            left: 44px;
+            z-index: 20;
+            min-width: 245px;
+            max-width: 280px;
+            box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);
+        }
+        .sticky-col-total {
+            position: sticky;
+            right: 0;
+            z-index: 20;
+            min-width: 88px;
+            box-shadow: -2px 0 6px -2px rgba(15, 23, 42, 0.12);
+        }
+        thead .sticky-col-stt,
+        thead .sticky-col-name,
+        thead .sticky-col-total {
+            z-index: 30;
+        }
+
+        /* Màu sắc ô chấm công */
+        .cell-12 { background-color: #dbeafe; color: #1e40af; font-weight: 700; }
+        .cell-8  { background-color: #dcfce7; color: #166534; font-weight: 700; }
+        .cell-16 { background-color: #fef3c7; color: #92400e; font-weight: 700; }
+        .cell-24 { background-color: #f3e8ff; color: #6b21a8; font-weight: 700; }
+        .cell-P  { background-color: #cffafe; color: #0e7490; font-weight: 700; }
+        .cell-O  { background-color: #ffedd5; color: #c2410c; font-weight: 700; }
+        .cell-NV { background-color: #fee2e2; color: #b91c1c; font-weight: 800; }
+
+        /* Hiệu ứng nút đang chọn */
+        .quick-btn.active {
+            box-shadow: 0 0 0 2px #0f172a;
+            transform: translateY(-1px);
+        }
+        .filter-btn.active, .req-filter-btn.active {
+            background-color: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
+        }
+        .tab-btn.active {
+            color: #0f172a;
+            border-bottom-color: #0d9488;
+            background-color: #ffffff;
+        }
+
+        /* Định dạng khi in A4 ngang chuẩn hành chính */
+        @page {
+            size: A4 landscape;
+            margin: 10mm 8mm;
+        }
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+                border-radius: 0 !important;
+            }
+            .table-container {
+                overflow: visible !important;
+                border: 1px solid #334155 !important;
+            }
+            table {
+                width: 100% !important;
+                font-size: 9px !important;
+                border-collapse: collapse !important;
+            }
+            th, td {
+                border: 1px solid #64748b !important;
+                padding: 3px 2px !important;
+            }
+            .sticky-col-stt, .sticky-col-name, .sticky-col-total {
+                position: static !important;
+                box-shadow: none !important;
+            }
+            .sticky-col-name {
+                min-width: 155px !important;
+                max-width: 190px !important;
+            }
+            .day-col {
+                min-width: 20px !important;
+                width: 20px !important;
+            }
+            .print-signature {
+                page-break-inside: avoid;
+                display: grid !important;
+            }
+        }
+        .print-only {
+            display: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-2 sm:p-4 md:p-5">
+
+    <!-- Container chính -->
+    <div class="max-w-[1620px] mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden print-container">
+
+        <!-- Header hành chính khi in A4 (KHÔNG có địa chỉ) -->
+        <div class="print-only px-4 pt-2 pb-3 border-b-2 border-slate-800 mb-2">
+            <div class="flex justify-between items-start text-xs">
+                <div>
+                    <div class="font-extrabold text-sm uppercase">CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ BẢO VỆ PHI LONG HẢI - MỤC TIÊU: <span id="print-target-label">CHUNG CƯ KHUÔNG VIỆT</span></div>
+                </div>
+                <div class="text-right shrink-0 ml-4">
+                    <div class="font-bold uppercase">Mẫu biểu: BCC-PLH</div>
+                    <div id="print-period-label" class="font-semibold text-sm mt-0.5">Tháng 12 / Năm 2026</div>
+                </div>
+            </div>
+            <div class="text-center mt-2">
+                <h2 id="print-doc-title" class="text-lg font-extrabold uppercase tracking-wide">BẢNG CHẤM CÔNG NHÂN VIÊN BẢO VỆ</h2>
+            </div>
+        </div>
+
+        <!-- Header giao diện web (KHÔNG có địa chỉ) -->
+        <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-teal-900 text-white p-4 sm:p-5 no-print">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-teal-500/20 border border-teal-300/40 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-shield-halved text-xl text-teal-300"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight leading-snug">
+                            Quản Lý Nhân sự
+                        </h1>
+                        <p class="text-xs sm:text-sm text-teal-200 font-semibold mt-0.5 leading-snug">
+                            CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ BẢO VỆ PHI LONG HẢI
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Chọn Tháng/Năm -->
+                <div class="flex flex-wrap items-center gap-2 bg-white/10 backdrop-blur-sm p-2 rounded-xl border border-white/15">
+                    <span class="text-xs font-semibold text-teal-100 px-1 flex items-center gap-1.5">
+                        <i class="fa-regular fa-calendar"></i> Kỳ chấm công:
+                    </span>
+                    <select id="month-select" onchange="changePeriod()" class="bg-white text-slate-900 text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-teal-400">
+                        <option value="1">Tháng 1</option>
+                        <option value="2">Tháng 2</option>
+                        <option value="3">Tháng 3</option>
+                        <option value="4">Tháng 4</option>
+                        <option value="5">Tháng 5</option>
+                        <option value="6">Tháng 6</option>
+                        <option value="7">Tháng 7</option>
+                        <option value="8">Tháng 8</option>
+                        <option value="9">Tháng 9</option>
+                        <option value="10">Tháng 10</option>
+                        <option value="11">Tháng 11</option>
+                        <option value="12" selected>Tháng 12</option>
+                    </select>
+                    <select id="year-select" onchange="changePeriod()" class="bg-white text-slate-900 text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-teal-400">
+                        <option value="2025">2025</option>
+                        <option value="2026" selected>2026</option>
+                        <option value="2027">2027</option>
+                        <option value="2028">2028</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Thanh 3 Tab chính -->
+        <nav class="bg-slate-100 border-b border-slate-200 px-2 sm:px-4 flex items-center gap-1 overflow-x-auto no-print">
+            <button id="tab-btn-timesheet" onclick="switchTab('TIMESHEET')" class="tab-btn active px-3 sm:px-4 py-3 text-xs sm:text-sm font-bold text-slate-600 border-b-2 border-transparent hover:text-slate-900 transition flex items-center gap-2 rounded-t-lg whitespace-nowrap shrink-0">
+                <i class="fa-solid fa-table-cells text-teal-600"></i>
+                Bảng Chấm Công
+            </button>
+            <button id="tab-btn-profiles" onclick="switchTab('PROFILES')" class="tab-btn px-3 sm:px-4 py-3 text-xs sm:text-sm font-bold text-slate-600 border-b-2 border-transparent hover:text-slate-900 transition flex items-center gap-2 rounded-t-lg whitespace-nowrap shrink-0">
+                <i class="fa-solid fa-id-card text-blue-600"></i>
+                Hồ Sơ Quản Lý Nhân Sự
+            </button>
+            <button id="tab-btn-requests" onclick="switchTab('REQUESTS')" class="tab-btn px-3 sm:px-4 py-3 text-xs sm:text-sm font-bold text-slate-600 border-b-2 border-transparent hover:text-slate-900 transition flex items-center gap-2 rounded-t-lg whitespace-nowrap shrink-0">
+                <i class="fa-solid fa-file-signature text-rose-600"></i>
+                Báo Nghỉ Phép &amp; Nghỉ Việc
+                <span id="pending-req-badge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-600 text-white">0</span>
+            </button>
+        </nav>
+
+        <!-- Thanh thống kê nhanh -->
+        <section class="bg-slate-50 border-b border-slate-200 px-4 py-3 no-print">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                <div class="bg-white rounded-xl p-2.5 border border-slate-200 flex items-center gap-2.5 shadow-sm">
+                    <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-users text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-medium text-slate-500">Tổng nhân sự</div>
+                        <div id="stat-total-emp" class="text-base font-extrabold text-slate-900">0</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-2.5 border border-blue-200 flex items-center gap-2.5 shadow-sm">
+                    <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-user-check text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-medium text-blue-600">Chính thức</div>
+                        <div id="stat-official-emp" class="text-base font-extrabold text-blue-800">0</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-2.5 border border-amber-200 flex items-center gap-2.5 shadow-sm">
+                    <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-user-clock text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-medium text-amber-700">Thời vụ</div>
+                        <div id="stat-seasonal-emp" class="text-base font-extrabold text-amber-800">0</div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-2.5 border border-rose-200 flex items-center gap-2.5 shadow-sm">
+                    <div class="w-9 h-9 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-user-xmark text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-medium text-rose-600">Nghỉ việc</div>
+                        <div id="stat-resigned-emp" class="text-base font-extrabold text-rose-800">0</div>
+                    </div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-gradient-to-br from-teal-600 to-emerald-700 text-white rounded-xl p-2.5 flex items-center gap-2.5 shadow-sm">
+                    <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-stopwatch text-sm"></i>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-medium text-teal-100">Tổng giờ công tháng</div>
+                        <div id="stat-total-hours" class="text-base font-extrabold">0h</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Thanh công cụ: Bộ lọc Mục tiêu + Loại NV + Các nút chức năng -->
+        <section class="bg-white border-b border-slate-200 px-4 py-3 flex flex-col gap-3 no-print">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
+                <!-- Bộ lọc -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5">
+                        <i class="fa-solid fa-building text-teal-700 text-xs"></i>
+                        <span class="text-xs font-bold text-teal-800 whitespace-nowrap">Mục tiêu:</span>
+                        <select id="target-filter-select" onchange="setTargetFilter(this.value)" class="bg-transparent text-xs font-bold text-slate-900 outline-none cursor-pointer pr-1">
+                            <option value="ALL">Tất cả mục tiêu</option>
+                        </select>
+                        <button onclick="openAddTargetModal()" title="Thêm mục tiêu mới" class="ml-1 w-5 h-5 rounded bg-teal-600 hover:bg-teal-700 text-white text-[10px] flex items-center justify-center transition">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1">
+                        <button data-filter="ALL" onclick="setEmployeeFilter('ALL')" class="filter-btn active text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+                            Tất cả
+                        </button>
+                        <button data-filter="CHINH_THUC" onclick="setEmployeeFilter('CHINH_THUC')" class="filter-btn text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 transition">
+                            Chính thức
+                        </button>
+                        <button data-filter="THOI_VU" onclick="setEmployeeFilter('THOI_VU')" class="filter-btn text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition">
+                            Thời vụ
+                        </button>
+                        <button data-filter="NGHI_VIEC" onclick="setEmployeeFilter('NGHI_VIEC')" class="filter-btn text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 transition">
+                            Nghỉ việc
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Các nút chức năng -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openEmployeeModal()" class="text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-plus"></i> + Thêm nhân viên
+                    </button>
+                    <button onclick="openRequestModal('NGHI_PHEP')" class="text-xs font-bold text-cyan-900 bg-cyan-100 hover:bg-cyan-200 border border-cyan-300 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-minus"></i> + Báo Nghỉ Phép
+                    </button>
+                    <button onclick="openRequestModal('NGHI_VIEC')" class="text-xs font-bold text-rose-900 bg-rose-100 hover:bg-rose-200 border border-rose-300 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-minus"></i> + Báo Nghỉ Việc
+                    </button>
+                    <button id="undo-btn" onclick="undoLastAction()" disabled class="text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-3 py-2 rounded-lg transition flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed" title="Hoàn tác (Ctrl + Z)">
+                        <i class="fa-solid fa-rotate-left"></i> Hoàn tác (Ctrl+Z)
+                    </button>
+                    <button onclick="openRestoreDefaultModal()" class="text-xs font-semibold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Phục hồi dữ liệu cũ
+                    </button>
+                    <button onclick="exportCSV()" class="text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-excel"></i> Xuất Excel (CSV)
+                    </button>
+                    <button onclick="window.print()" class="text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> In A4
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 1: BẢNG CHẤM CÔNG -->
+        <div id="tab-panel-timesheet">
+            <!-- Thanh Chế độ chấm nhanh -->
+            <section class="bg-blue-50/60 border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center gap-2 no-print">
+                <span class="text-xs font-bold text-slate-700 mr-1 flex items-center gap-1.5">
+                    <i class="fa-solid fa-bolt text-amber-500"></i> Chế độ chấm nhanh:
+                </span>
+                <button data-mode="POPUP" onclick="setQuickMode('POPUP')" class="quick-btn active text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 transition">
+                    Hỏi từng ô
+                </button>
+                <button data-mode="12" onclick="setQuickMode('12')" class="quick-btn text-xs font-bold px-2.5 py-1.5 rounded-lg border border-blue-300 bg-blue-100 text-blue-800 transition">12h</button>
+                <button data-mode="8" onclick="setQuickMode('8')" class="quick-btn text-xs font-bold px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-100 text-emerald-800 transition">8h</button>
+                <button data-mode="16" onclick="setQuickMode('16')" class="quick-btn text-xs font-bold px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-100 text-amber-800 transition">16h</button>
+                <button data-mode="24" onclick="setQuickMode('24')" class="quick-btn text-xs font-bold px-2.5 py-1.5 rounded-lg border border-purple-300 bg-purple-100 text-purple-800 transition">24h</button>
+                <button data-mode="P" onclick="setQuickMode('P')" class="quick-btn text-xs font-bold px-2.5 py-1.5 rounded-lg border border-cyan-300 bg-cyan-100 text-cyan-800 transition">P (Phép)</button>
+                <button data-mode="O" onclick="setQuickMode('O')" class="quick-btn text-xs font-bold px-2.5 py-1.5 rounded-lg border border-orange-300 bg-orange-100 text-orange-800 transition">O (Ốm)</button>
+                <button data-mode="NV" onclick="setQuickMode('NV')" class="quick-btn text-xs font-bold px-2.5 py-1.5 rounded-lg border border-rose-300 bg-rose-100 text-rose-800 transition">NV (Nghỉ việc)</button>
+                <button data-mode="CLEAR" onclick="setQuickMode('CLEAR')" class="quick-btn text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-200 text-slate-700 transition flex items-center gap-1">
+                    <i class="fa-solid fa-eraser"></i> Xóa ô
+                </button>
+            </section>
+
+            <!-- Bảng chấm công chính -->
+            <div class="table-container overflow-x-auto w-full bg-white">
+                <table class="w-full border-collapse text-xs">
+                    <thead id="timesheet-head"></thead>
+                    <tbody id="timesheet-body"></tbody>
+                    <tfoot id="timesheet-foot"></tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 2: HỒ SƠ QUẢN LÝ NHÂN SỰ -->
+        <div id="tab-panel-profiles" class="hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 no-print">
+                <div class="relative w-full sm:max-w-sm">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="profile-search-input" oninput="renderProfiles()" placeholder="Tìm theo Tên, Số thẻ NV, Số điện thoại..." class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <button onclick="openEmployeeModal()" class="text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 px-3.5 py-2 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-user-plus"></i> + Thêm nhân viên mới
+                </button>
+            </div>
+
+            <!-- Dạng bảng đầy đủ trên máy tính -->
+            <div class="hidden md:block table-container overflow-x-auto bg-white">
+                <table class="w-full border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-800 text-white">
+                            <th class="border border-slate-700 py-2.5 px-2 text-center w-12">STT</th>
+                            <th class="border border-slate-700 py-2.5 px-3 text-left">Số thẻ NV</th>
+                            <th class="border border-slate-700 py-2.5 px-3 text-left">Họ và tên &amp; Chức vụ</th>
+                            <th class="border border-slate-700 py-2.5 px-3 text-left">Mục tiêu làm việc</th>
+                            <th class="border border-slate-700 py-2.5 px-3 text-center">Phân loại</th>
+                            <th class="border border-slate-700 py-2.5 px-3 text-left">Số điện thoại</th>
+                            <th class="border border-slate-700 py-2.5 px-3 text-left">Số tài khoản &amp; Ngân hàng</th>
+                            <th class="border border-slate-700 py-2.5 px-2 text-center no-print">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="profiles-table-body"></tbody>
+                </table>
+            </div>
+
+            <!-- Dạng thẻ (Card) gọn đẹp trên điện thoại -->
+            <div id="profiles-cards-container" class="md:hidden p-3 space-y-3 bg-slate-100/70"></div>
+        </div>
+
+        <!-- TAB 3: BÁO NGHỈ PHÉP & NGHỈ VIỆC -->
+        <div id="tab-panel-requests" class="hidden">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 no-print">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button data-req-filter="ALL" onclick="setRequestFilter('ALL')" class="req-filter-btn active text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">Tất cả</button>
+                    <button data-req-filter="NGHI_PHEP" onclick="setRequestFilter('NGHI_PHEP')" class="req-filter-btn text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-cyan-200 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 transition">Nghỉ phép</button>
+                    <button data-req-filter="NGHI_VIEC" onclick="setRequestFilter('NGHI_VIEC')" class="req-filter-btn text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 transition">Nghỉ việc</button>
+                    <button data-req-filter="PENDING" onclick="setRequestFilter('PENDING')" class="req-filter-btn text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition">Chờ duyệt</button>
+                    <button data-req-filter="APPROVED" onclick="setRequestFilter('APPROVED')" class="req-filter-btn text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">Đã duyệt</button>
+                    <button data-req-filter="REJECTED" onclick="setRequestFilter('REJECTED')" class="req-filter-btn text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Từ chối</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openRequestModal('NGHI_PHEP')" class="text-xs font-bold text-white bg-cyan-600 hover:bg-cyan-700 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-minus"></i> + Báo Nghỉ Phép
+                    </button>
+                    <button onclick="openRequestModal('NGHI_VIEC')" class="text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-minus"></i> + Báo Nghỉ Việc
+                    </button>
+                </div>
+            </div>
+            <div id="requests-list-container" class="p-4 space-y-3 bg-slate-100/50 min-h-[260px]"></div>
+        </div>
+
+        <!-- Chú thích màu sắc & 3 khung chữ ký khi in A4 -->
+        <footer class="p-4 bg-slate-50 border-t border-slate-200">
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-700">
+                <span class="font-bold text-slate-900 mr-1">Chú thích:</span>
+                <span class="px-2 py-1 rounded-md cell-12 border border-blue-200">12 = 12 giờ</span>
+                <span class="px-2 py-1 rounded-md cell-8 border border-emerald-200">8 = 8 giờ</span>
+                <span class="px-2 py-1 rounded-md cell-16 border border-amber-200">16 = 16 giờ</span>
+                <span class="px-2 py-1 rounded-md cell-24 border border-purple-200">24 = 24 giờ</span>
+                <span class="px-2 py-1 rounded-md cell-P border border-cyan-200">P = Phép</span>
+                <span class="px-2 py-1 rounded-md cell-O border border-orange-200">O = Ốm</span>
+                <span class="px-2 py-1 rounded-md cell-NV border border-rose-200">NV = Nghỉ việc</span>
+                <span class="mx-1 text-slate-300">|</span>
+                <span class="px-2 py-1 rounded-md bg-blue-100 text-blue-800 border border-blue-200 font-semibold">● Chính thức</span>
+                <span class="px-2 py-1 rounded-md bg-amber-100 text-amber-800 border border-amber-200 font-semibold">● Thời vụ</span>
+                <span class="px-2 py-1 rounded-md bg-rose-100 text-rose-800 border border-rose-200 font-semibold">● Nghỉ việc</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-2 no-print">
+                * Dữ liệu tự động lưu trên trình duyệt (localStorage). Bấm trực tiếp vào huy hiệu <strong>Chính thức / Thời vụ / Nghỉ việc</strong> để đổi nhanh phân loại nhân viên.
+            </p>
+
+            <!-- 3 khung chữ ký cuối trang khi in A4 ngang -->
+            <div class="print-only print-signature grid-cols-3 gap-6 text-center mt-8 pt-2 text-xs">
+                <div>
+                    <div class="font-bold uppercase">Đội trưởng</div>
+                    <div class="italic text-[10px] text-slate-600">(Ký, ghi rõ họ tên)</div>
+                    <div class="h-16"></div>
+                    <div class="font-bold">Hứa Nhật Trường</div>
+                </div>
+                <div>
+                    <div class="font-bold uppercase">Ban Quản Lý</div>
+                    <div class="font-semibold">Chung cư Khuông Việt</div>
+                    <div class="italic text-[10px] text-slate-600">(Ký, đóng dấu xác nhận)</div>
+                    <div class="h-14"></div>
+                    <div class="font-semibold">.......................................</div>
+                </div>
+                <div>
+                    <div class="font-bold uppercase">Ban Giám Đốc</div>
+                    <div class="font-semibold">Cty CP TM DV Bảo vệ Phi Long Hải</div>
+                    <div class="italic text-[10px] text-slate-600">(Phê duyệt)</div>
+                    <div class="h-14"></div>
+                    <div class="font-semibold">.......................................</div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modal: Hỏi từng ô chấm công -->
+    <div id="cell-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold" id="cell-modal-title">Chấm công</h3>
+                    <p class="text-[11px] text-slate-300" id="cell-modal-subtitle"></p>
+                </div>
+                <button onclick="closeCellModal()" class="text-slate-300 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div class="grid grid-cols-4 gap-2">
+                    <button onclick="selectCellModalValue('12')" class="py-2 rounded-xl cell-12 border border-blue-200 hover:brightness-95 transition text-xs">12h</button>
+                    <button onclick="selectCellModalValue('8')" class="py-2 rounded-xl cell-8 border border-emerald-200 hover:brightness-95 transition text-xs">8h</button>
+                    <button onclick="selectCellModalValue('16')" class="py-2 rounded-xl cell-16 border border-amber-200 hover:brightness-95 transition text-xs">16h</button>
+                    <button onclick="selectCellModalValue('24')" class="py-2 rounded-xl cell-24 border border-purple-200 hover:brightness-95 transition text-xs">24h</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="selectCellModalValue('P')" class="py-2 rounded-xl cell-P border border-cyan-200 hover:brightness-95 transition text-xs">P (Phép)</button>
+                    <button onclick="selectCellModalValue('O')" class="py-2 rounded-xl cell-O border border-orange-200 hover:brightness-95 transition text-xs">O (Ốm)</button>
+                    <button onclick="selectCellModalValue('NV')" class="py-2 rounded-xl cell-NV border border-rose-200 hover:brightness-95 transition text-xs">NV (Nghỉ việc)</button>
+                </div>
+                <div class="flex gap-2 pt-2 border-t border-slate-100">
+                    <input type="text" id="cell-custom-input" placeholder="Nhập số giờ khác (vd: 10, 14)..." class="flex-1 text-xs border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                    <button onclick="saveCustomCellValue()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition">Lưu</button>
+                </div>
+                <button onclick="selectCellModalValue('')" class="w-full py-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                    Xóa ô chấm công này
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Thêm / Sửa nhân viên (KHÔNG có trường địa chỉ) -->
+    <div id="employee-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden my-4">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="text-sm font-bold" id="employee-modal-title">Thêm nhân viên mới</h3>
+                <button onclick="closeEmployeeModal()" class="text-slate-300 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="saveEmployeeForm(event)" class="p-4 space-y-3">
+                <input type="hidden" id="emp-id-input">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Họ và tên <span class="text-rose-500">*</span></label>
+                        <input type="text" id="emp-name-input" required placeholder="VD: Nguyễn Văn An" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Số thẻ NV</label>
+                        <input type="text" id="emp-card-input" placeholder="VD: PLH-007" class="w-full text-sm font-semibold uppercase border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mục tiêu làm việc <span class="text-rose-500">*</span></label>
+                    <input type="text" id="emp-target-input" list="target-datalist" required placeholder="Chọn hoặc nhập mục tiêu mới..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                    <datalist id="target-datalist"></datalist>
+                    <p class="text-[10px] text-slate-500 mt-0.5">Chọn mục tiêu có sẵn hoặc gõ tên mục tiêu mới để tự động tạo nhóm.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Chức vụ</label>
+                        <input type="text" id="emp-role-input" placeholder="Đội trưởng / Nhân viên bảo vệ" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Phân loại <span class="text-rose-500">*</span></label>
+                        <select id="emp-type-input" class="w-full text-sm font-semibold border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                            <option value="CHINH_THUC">Chính thức</option>
+                            <option value="THOI_VU">Thời vụ</option>
+                            <option value="NGHI_VIEC">Nghỉ việc</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Số điện thoại</label>
+                    <input type="tel" id="emp-phone-input" placeholder="VD: 0901234567" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Số tài khoản ngân hàng</label>
+                        <input type="text" id="emp-bank-acc-input" placeholder="VD: 190368686868" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tên ngân hàng</label>
+                        <input type="text" id="emp-bank-name-input" placeholder="VD: Vietcombank, MB, ACB..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeEmployeeModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Hủy</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition">Lưu nhân viên</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Thêm mục tiêu mới -->
+    <div id="target-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="text-sm font-bold">Thêm mục tiêu làm việc mới</h3>
+                <button onclick="closeAddTargetModal()" class="text-slate-300 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="saveNewTarget(event)" class="p-4 space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tên mục tiêu <span class="text-rose-500">*</span></label>
+                    <input type="text" id="new-target-input" required placeholder="VD: Tòa nhà ABC, Kho Tân Bình..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeAddTargetModal()" class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Hủy</button>
+                    <button type="submit" class="px-3.5 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition">Thêm mục tiêu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Lập phiếu Báo Nghỉ Phép / Nghỉ Việc -->
+    <div id="request-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden my-4">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="text-sm font-bold" id="request-modal-title">Báo Nghỉ Phép</h3>
+                <button onclick="closeRequestModal()" class="text-slate-300 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="saveRequestForm(event)" class="p-4 space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Loại đơn <span class="text-rose-500">*</span></label>
+                    <select id="req-type-input" onchange="toggleRequestDateFields()" class="w-full text-sm font-bold border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                        <option value="NGHI_PHEP">Nghỉ phép (đồng bộ ký hiệu P)</option>
+                        <option value="NGHI_VIEC">Nghỉ việc (chuyển trạng thái &amp; ký hiệu NV)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Chọn nhân viên <span class="text-rose-500">*</span></label>
+                    <select id="req-emp-input" onchange="updateReqEmpInfo()" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500 bg-white"></select>
+                    <div id="req-emp-info" class="mt-1.5 text-[11px] text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5 font-medium"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label id="req-from-label" class="block text-xs font-bold text-slate-700 mb-1">Từ ngày <span class="text-rose-500">*</span></label>
+                        <input type="date" id="req-from-input" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div id="req-to-wrap">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Đến ngày <span class="text-rose-500">*</span></label>
+                        <input type="date" id="req-to-input" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Lý do <span class="text-rose-500">*</span></label>
+                    <textarea id="req-reason-input" rows="2" required placeholder="Nhập lý do xin nghỉ phép / nghỉ việc..." class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Trạng thái ban đầu</label>
+                    <select id="req-status-input" class="w-full text-sm font-semibold border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                        <option value="PENDING">Chờ duyệt</option>
+                        <option value="APPROVED">Đã duyệt (tự đồng bộ chấm công ngay)</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeRequestModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Hủy</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition">Lưu phiếu báo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Xác nhận -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden">
+            <div class="p-5">
+                <h3 class="text-sm font-bold text-slate-900" id="confirm-title">Xác nhận</h3>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed" id="confirm-message"></p>
+                <div class="flex justify-end gap-2 mt-4">
+                    <button onclick="closeConfirmModal()" class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Hủy</button>
+                    <button onclick="executeConfirmAction()" class="px-3.5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">Đồng ý</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast thông báo -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-50 no-print"></div>
+
+    <script>
+        const STORAGE_EMP_KEY = 'plh_spa_employees_v4';
+        const STORAGE_ATT_KEY = 'plh_spa_attendance_v4';
+        const STORAGE_REQ_KEY = 'plh_spa_requests_v4';
+        const STORAGE_TGT_KEY = 'plh_spa_targets_v4';
+        const DEFAULT_TARGET = 'Chung cư Khuông Việt';
+        const MAX_HISTORY = 30;
+
+        // Dữ liệu mẫu mặc định (Tháng 12/2026 - Chung cư Khuông Việt)
+        const DEFAULT_EMPLOYEES = [
+            { id: 'emp_1', cardNo: 'PLH-001', name: 'Hứa Nhật Trường', role: 'Đội trưởng', type: 'CHINH_THUC', target: 'Chung cư Khuông Việt', phone: '0901234561', bankAccount: '190368680001', bankName: 'Vietcombank' },
+            { id: 'emp_2', cardNo: 'PLH-002', name: 'Nguyễn Tiến Hùng', role: 'Nhân viên bảo vệ', type: 'CHINH_THUC', target: 'Chung cư Khuông Việt', phone: '0901234562', bankAccount: '190368680002', bankName: 'MB Bank' },
+            { id: 'emp_3', cardNo: 'PLH-003', name: 'Châu Phi Cường', role: 'Nhân viên bảo vệ', type: 'CHINH_THUC', target: 'Chung cư Khuông Việt', phone: '0901234563', bankAccount: '190368680003', bankName: 'ACB' },
+            { id: 'emp_4', cardNo: 'PLH-004', name: 'Trần Xuân Hoàng', role: 'Nhân viên bảo vệ', type: 'CHINH_THUC', target: 'Chung cư Khuông Việt', phone: '0901234564', bankAccount: '190368680004', bankName: 'Techcombank' },
+            { id: 'emp_5', cardNo: 'PLH-005', name: 'Trần Quang Khải', role: 'Nhân viên bảo vệ', type: 'THOI_VU', target: 'Chung cư Khuông Việt', phone: '0901234565', bankAccount: '190368680005', bankName: 'Sacombank' },
+            { id: 'emp_6', cardNo: 'PLH-006', name: 'Đào Xuân Nguyên', role: 'Nhân viên bảo vệ', type: 'THOI_VU', target: 'Chung cư Khuông Việt', phone: '0901234566', bankAccount: '190368680006', bankName: 'BIDV' }
+        ];
+
+        function getSampleAttendance2026_12() {
+            return {
+                'emp_1': { '1':'12','2':'12','3':'12','4':'12','5':'12','6':'P','7':'12','8':'12','9':'12','10':'12','11':'12','12':'12','13':'12','14':'12','15':'12','16':'12','17':'12','18':'12','19':'12','20':'12','21':'12','22':'12','23':'12' },
+                'emp_2': { '1':'12','2':'12','3':'12','4':'12','5':'16','6':'12','7':'12','8':'O','9':'12','10':'12','11':'12','12':'12','13':'12','14':'12','15':'12','16':'12','17':'12','18':'12','19':'12','20':'12','21':'12','22':'12','23':'12' },
+                'emp_3': { '1':'12','2':'12','3':'12','4':'12','5':'12','6':'12','7':'12','8':'12','9':'12','10':'12','11':'16','12':'12','13':'12','14':'12','15':'12','16':'12','17':'12','18':'12','19':'12','20':'12','21':'12','22':'12','23':'12' },
+                'emp_4': { '1':'8','2':'8','3':'8','4':'8','5':'12','6':'12','7':'8','8':'8','9':'8','10':'8','11':'8','12':'12','13':'12','14':'8','15':'8','16':'8','17':'8','18':'8','19':'12','20':'12','21':'8','22':'8','23':'8' },
+                'emp_5': { '1':'12','2':'12','3':'P','4':'12','5':'12','6':'12','7':'12','8':'12','9':'12','10':'24','11':'O','12':'12','13':'12','14':'12','15':'12','16':'12','17':'12','18':'12','19':'12','20':'12','21':'12','22':'12','23':'12' },
+                'emp_6': { '1':'12','2':'12','3':'12','4':'12','5':'12','6':'12','7':'12','8':'12','9':'12','10':'12','11':'12','12':'12','13':'12','14':'12','15':'12','16':'12','17':'12','18':'12','19':'12','20':'12','21':'12','22':'12','23':'12' }
+            };
+        }
+
+        // Trạng thái ứng dụng
+        let employees = [];
+        let attendanceData = {};
+        let requestsData = [];
+        let customTargets = [DEFAULT_TARGET];
+        let currentYear = 2026;
+        let currentMonth = 12;
+        let quickMode = 'POPUP'; // POPUP | 12 | 8 | 16 | 24 | P | O | NV | CLEAR
+        let currentFilter = 'ALL'; // ALL | CHINH_THUC | THOI_VU | NGHI_VIEC
+        let currentTargetFilter = 'ALL';
+        let currentRequestFilter = 'ALL'; // ALL | NGHI_PHEP | NGHI_VIEC | PENDING | APPROVED | REJECTED
+        let activeTab = 'TIMESHEET';
+        let activeCell = null;
+        let confirmCallback = null;
+        let undoHistory = [];
+
+        function getPeriodKey(year, month) {
+            return `${year}-${String(month).padStart(2, '0')}`;
+        }
+
+        function getDaysInMonth(year, month) {
+            return new Date(year, month, 0).getDate();
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function getTypeBadge(type) {
+            if (type === 'THOI_VU') {
+                return { label: 'Thời vụ', cls: 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200' };
+            }
+            if (type === 'NGHI_VIEC') {
+                return { label: 'Nghỉ việc', cls: 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200' };
+            }
+            return { label: 'Chính thức', cls: 'bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-200' };
+        }
+
+        function getCellClass(val) {
+            if (!val) return '';
+            if (val === '12') return 'cell-12';
+            if (val === '8') return 'cell-8';
+            if (val === '16') return 'cell-16';
+            if (val === '24') return 'cell-24';
+            if (val === 'P') return 'cell-P';
+            if (val === 'O') return 'cell-O';
+            if (val === 'NV') return 'cell-NV';
+            return 'bg-slate-200 text-slate-900 font-bold';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+                toast.classList.remove('opacity-100');
+            }, 2500);
+        }
+
+        function copyToClipboard(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg || 'Đã sao chép!');
+            } catch (e) {
+                showToast('Không thể sao chép tự động.');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function pushHistorySnapshot() {
+            undoHistory.push({
+                employees: JSON.parse(JSON.stringify(employees)),
+                attendanceData: JSON.parse(JSON.stringify(attendanceData)),
+                requestsData: JSON.parse(JSON.stringify(requestsData)),
+                customTargets: JSON.parse(JSON.stringify(customTargets))
+            });
+            if (undoHistory.length > MAX_HISTORY) undoHistory.shift();
+            updateUndoButton();
+        }
+
+        function updateUndoButton() {
+            const btn = document.getElementById('undo-btn');
+            if (btn) btn.disabled = undoHistory.length === 0;
+        }
+
+        function undoLastAction() {
+            if (undoHistory.length === 0) {
+                showToast('Không có thao tác nào để hoàn tác!');
+                return;
+            }
+            const prev = undoHistory.pop();
+            employees = prev.employees;
+            attendanceData = prev.attendanceData;
+            requestsData = prev.requestsData || [];
+            customTargets = prev.customTargets || [DEFAULT_TARGET];
+            saveData();
+            refreshAll();
+            updateUndoButton();
+            showToast('Đã hoàn tác thao tác trước đó!');
+        }
+
+        function loadData() {
+            try {
+                const savedEmp = localStorage.getItem(STORAGE_EMP_KEY);
+                const savedAtt = localStorage.getItem(STORAGE_ATT_KEY);
+                const savedReq = localStorage.getItem(STORAGE_REQ_KEY);
+                const savedTgt = localStorage.getItem(STORAGE_TGT_KEY);
+
+                employees = savedEmp ? JSON.parse(savedEmp) : JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+                employees = employees.map((e, i) => ({
+                    id: e.id || `emp_${i + 1}`,
+                    cardNo: e.cardNo || `PLH-${String(i + 1).padStart(3, '0')}`,
+                    name: e.name || '',
+                    role: e.role || 'Nhân viên bảo vệ',
+                    type: e.type || 'CHINH_THUC',
+                    target: e.target || DEFAULT_TARGET,
+                    phone: e.phone || '',
+                    bankAccount: e.bankAccount || '',
+                    bankName: e.bankName || ''
+                }));
+                attendanceData = savedAtt ? JSON.parse(savedAtt) : {};
+                if (!savedAtt) {
+                    attendanceData[getPeriodKey(2026, 12)] = getSampleAttendance2026_12();
+                }
+                requestsData = savedReq ? JSON.parse(savedReq) : [];
+                customTargets = savedTgt ? JSON.parse(savedTgt) : [DEFAULT_TARGET];
+                if (!customTargets.includes(DEFAULT_TARGET)) customTargets.unshift(DEFAULT_TARGET);
+                saveData();
+            } catch (e) {
+                employees = JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+                attendanceData = { [getPeriodKey(2026, 12)]: getSampleAttendance2026_12() };
+                requestsData = [];
+                customTargets = [DEFAULT_TARGET];
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_EMP_KEY, JSON.stringify(employees));
+                localStorage.setItem(STORAGE_ATT_KEY, JSON.stringify(attendanceData));
+                localStorage.setItem(STORAGE_REQ_KEY, JSON.stringify(requestsData));
+                localStorage.setItem(STORAGE_TGT_KEY, JSON.stringify(customTargets));
+            } catch (e) {
+                console.warn('Không thể lưu vào localStorage:', e);
+            }
+        }
+
+        function getAllTargets() {
+            const set = new Set([DEFAULT_TARGET, ...customTargets]);
+            employees.forEach(e => {
+                if (e.target && e.target.trim()) set.add(e.target.trim());
+            });
+            return Array.from(set);
+        }
+
+        function updateTargetDropdowns() {
+            const targets = getAllTargets();
+            const select = document.getElementById('target-filter-select');
+            const prevVal = currentTargetFilter;
+            select.innerHTML = `<option value="ALL">Tất cả mục tiêu</option>`;
+            targets.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t;
+                opt.textContent = t;
+                select.appendChild(opt);
+            });
+            if (prevVal !== 'ALL' && !targets.includes(prevVal)) currentTargetFilter = 'ALL';
+            select.value = currentTargetFilter;
+
+            const datalist = document.getElementById('target-datalist');
+            datalist.innerHTML = targets.map(t => `<option value="${escapeHtml(t)}">`).join('');
+        }
+
+        function openAddTargetModal() {
+            document.getElementById('new-target-input').value = '';
+            const modal = document.getElementById('target-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('new-target-input').focus(), 50);
+        }
+
+        function closeAddTargetModal() {
+            const modal = document.getElementById('target-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveNewTarget(e) {
+            e.preventDefault();
+            const val = document.getElementById('new-target-input').value.trim();
+            if (!val) return;
+            if (!customTargets.includes(val)) {
+                pushHistorySnapshot();
+                customTargets.push(val);
+                saveData();
+            }
+            currentTargetFilter = val;
+            closeAddTargetModal();
+            refreshAll();
+            showToast(`Đã thêm mục tiêu: ${val}`);
+        }
+
+        function getFilteredEmployees() {
+            return employees.filter(emp => {
+                const matchTarget = currentTargetFilter === 'ALL' || (emp.target || DEFAULT_TARGET) === currentTargetFilter;
+                const matchType = currentFilter === 'ALL' || (emp.type || 'CHINH_THUC') === currentFilter;
+                return matchTarget && matchType;
+            });
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            const isTimesheet = tab === 'TIMESHEET';
+            const isProfiles = tab === 'PROFILES';
+            const isRequests = tab === 'REQUESTS';
+            document.getElementById('tab-panel-timesheet').classList.toggle('hidden', !isTimesheet);
+            document.getElementById('tab-panel-profiles').classList.toggle('hidden', !isProfiles);
+            document.getElementById('tab-panel-requests').classList.toggle('hidden', !isRequests);
+            document.getElementById('tab-btn-timesheet').classList.toggle('active', isTimesheet);
+            document.getElementById('tab-btn-profiles').classList.toggle('active', isProfiles);
+            document.getElementById('tab-btn-requests').classList.toggle('active', isRequests);
+            document.getElementById('print-doc-title').textContent = isTimesheet
+                ? 'BẢNG CHẤM CÔNG NHÂN VIÊN BẢO VỆ'
+                : isProfiles
+                    ? 'DANH SÁCH HỒ SƠ QUẢN LÝ NHÂN SỰ'
+                    : 'DANH SÁCH BÁO NGHỈ PHÉP & NGHỈ VIỆC';
+        }
+
+        function changePeriod() {
+            currentMonth = parseInt(document.getElementById('month-select').value, 10);
+            currentYear = parseInt(document.getElementById('year-select').value, 10);
+            refreshAll();
+        }
+
+        function setQuickMode(mode) {
+            quickMode = mode;
+            document.querySelectorAll('.quick-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+        }
+
+        function setEmployeeFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            refreshAll();
+        }
+
+        function setTargetFilter(target) {
+            currentTargetFilter = target;
+            refreshAll();
+        }
+
+        function cycleEmployeeType(empId) {
+            const idx = employees.findIndex(e => e.id === empId);
+            if (idx === -1) return;
+            pushHistorySnapshot();
+            const order = ['CHINH_THUC', 'THOI_VU', 'NGHI_VIEC'];
+            const currentIdx = order.indexOf(employees[idx].type || 'CHINH_THUC');
+            employees[idx].type = order[(currentIdx + 1) % order.length];
+            saveData();
+            refreshAll();
+            showToast(`Đã chuyển ${employees[idx].name} sang: ${getTypeBadge(employees[idx].type).label}`);
+        }
+
+        function refreshAll() {
+            updateTargetDropdowns();
+            updateStats();
+            renderTable();
+            renderProfiles();
+            renderRequests();
+        }
+
+        function updateStats() {
+            const daysInMonth = getDaysInMonth(currentYear, currentMonth);
+            const periodAtt = attendanceData[getPeriodKey(currentYear, currentMonth)] || {};
+            const targetEmps = employees.filter(e => currentTargetFilter === 'ALL' || (e.target || DEFAULT_TARGET) === currentTargetFilter);
+
+            let countOfficial = 0, countSeasonal = 0, countResigned = 0;
+            targetEmps.forEach(emp => {
+                if (emp.type === 'THOI_VU') countSeasonal++;
+                else if (emp.type === 'NGHI_VIEC') countResigned++;
+                else countOfficial++;
+            });
+
+            let filteredHours = 0;
+            getFilteredEmployees().forEach(emp => {
+                const empAtt = periodAtt[emp.id] || {};
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const num = parseFloat(empAtt[String(d)]);
+                    if (!isNaN(num)) filteredHours += num;
+                }
+            });
+
+            document.getElementById('stat-total-emp').textContent = targetEmps.length;
+            document.getElementById('stat-official-emp').textContent = countOfficial;
+            document.getElementById('stat-seasonal-emp').textContent = countSeasonal;
+            document.getElementById('stat-resigned-emp').textContent = countResigned;
+            document.getElementById('stat-total-hours').textContent = `${filteredHours}h`;
+            document.getElementById('print-target-label').textContent = (currentTargetFilter === 'ALL' ? DEFAULT_TARGET : currentTargetFilter).toUpperCase();
+        }
+
+        function renderTable() {
+            const daysInMonth = getDaysInMonth(currentYear, currentMonth);
+            const periodKey = getPeriodKey(currentYear, currentMonth);
+            const periodAtt = attendanceData[periodKey] || {};
+            const today = new Date();
+            const isCurrentMonthYear = (today.getFullYear() === currentYear && (today.getMonth() + 1) === currentMonth);
+            const todayDate = today.getDate();
+
+            document.getElementById('print-period-label').textContent = `Tháng ${String(currentMonth).padStart(2, '0')} / Năm ${currentYear}`;
+
+            // Header
+            let headHtml = '<tr class="bg-slate-800 text-white">';
+            headHtml += '<th class="sticky-col-stt bg-slate-800 border border-slate-700 py-2.5 px-1 text-center font-bold">STT</th>';
+            headHtml += '<th class="sticky-col-name bg-slate-800 border border-slate-700 py-2.5 px-3 text-left font-bold">Họ và tên / Phân loại</th>';
+
+            const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            for (let d = 1; d <= 31; d++) {
+                const exists = d <= daysInMonth;
+                let bgClass = 'bg-slate-800 text-white';
+                let dayLabel = '';
+                if (!exists) {
+                    bgClass = 'bg-slate-300 text-slate-500';
+                } else {
+                    const dow = new Date(currentYear, currentMonth - 1, d).getDay();
+                    dayLabel = dayNames[dow];
+                    if (isCurrentMonthYear && d === todayDate) {
+                        bgClass = 'bg-teal-600 text-white ring-1 ring-inset ring-yellow-300';
+                    } else if (dow === 0) {
+                        bgClass = 'bg-rose-700 text-white';
+                    } else if (dow === 6) {
+                        bgClass = 'bg-amber-600 text-white';
+                    }
+                }
+                headHtml += `<th class="day-col border border-slate-700 py-1.5 px-0.5 text-center min-w-[34px] ${bgClass}">
+                    <div class="font-extrabold leading-tight">${d}</div>
+                    <div class="text-[9px] font-medium opacity-90">${exists ? dayLabel : '-'}</div>
+                </th>`;
+            }
+            headHtml += '<th class="sticky-col-total bg-slate-900 border border-slate-700 py-2.5 px-2 text-center font-bold">Tổng giờ<br><span class="text-[10px] font-normal text-slate-300">(1–31)</span></th>';
+            headHtml += '</tr>';
+            document.getElementById('timesheet-head').innerHTML = headHtml;
+
+            // Body
+            const visibleEmployees = getFilteredEmployees();
+            const dailyTotals = new Array(32).fill(0);
+            let visibleGrandTotal = 0;
+            let bodyHtml = '';
+
+            if (visibleEmployees.length === 0) {
+                bodyHtml = `<tr><td colspan="34" class="text-center py-8 text-slate-500 font-medium">Không có nhân viên nào phù hợp với bộ lọc hiện tại.</td></tr>`;
+            } else {
+                visibleEmployees.forEach((emp, index) => {
+                    const empAtt = periodAtt[emp.id] || {};
+                    const badge = getTypeBadge(emp.type);
+                    let rowTotal = 0;
+                    const rowBg = emp.type === 'NGHI_VIEC' ? 'bg-rose-50/30' : 'bg-white hover:bg-slate-50';
+
+                    bodyHtml += `<tr class="${rowBg} border-b border-slate-200">`;
+                    bodyHtml += `<td class="sticky-col-stt ${rowBg} border border-slate-200 text-center font-bold text-slate-600">${index + 1}</td>`;
+                    bodyHtml += `<td class="sticky-col-name ${rowBg} border border-slate-200 px-2.5 py-2">
+                        <div class="flex items-start justify-between gap-1.5">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-bold text-slate-900 ${emp.type === 'NGHI_VIEC' ? 'line-through text-slate-500' : ''}">${escapeHtml(emp.name)}</span>
+                                    ${emp.cardNo ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(emp.cardNo)}</span>` : ''}
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1 mt-1">
+                                    <button onclick="cycleEmployeeType('${emp.id}')" title="Bấm để đổi nhanh phân loại" class="text-[10px] font-bold px-1.5 py-0.5 rounded border transition cursor-pointer ${badge.cls}">
+                                        ${badge.label}
+                                    </button>
+                                    <span class="text-[10px] text-teal-700 font-semibold truncate">${escapeHtml(emp.target || DEFAULT_TARGET)}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-0.5 shrink-0 no-print">
+                                <button onclick="openEmployeeModal('${emp.id}')" title="Sửa nhân viên" class="p-1 text-slate-400 hover:text-teal-600 rounded hover:bg-teal-50">
+                                    <i class="fa-solid fa-pen text-[11px]"></i>
+                                </button>
+                                <button onclick="confirmDeleteEmployee('${emp.id}')" title="Xóa nhân viên" class="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50">
+                                    <i class="fa-solid fa-trash text-[11px]"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </td>`;
+
+                    for (let d = 1; d <= 31; d++) {
+                        if (d > daysInMonth) {
+                            bodyHtml += `<td class="border border-slate-200 bg-slate-200/70"></td>`;
+                            continue;
+                        }
+                        const val = empAtt[String(d)] || '';
+                        const num = parseFloat(val);
+                        if (!isNaN(num)) {
+                            rowTotal += num;
+                            dailyTotals[d] += num;
+                        }
+                        const dow = new Date(currentYear, currentMonth - 1, d).getDay();
+                        const weekendBg = (dow === 0 || dow === 6) ? 'bg-slate-50' : '';
+                        const todayHighlight = (isCurrentMonthYear && d === todayDate) ? 'ring-1 ring-inset ring-teal-400' : '';
+                        const cellCls = val ? getCellClass(val) : `${weekendBg} text-slate-400 hover:bg-teal-50`;
+
+                        bodyHtml += `<td onclick="handleCellClick('${emp.id}', ${d})" class="border border-slate-200 text-center cursor-pointer select-none h-11 min-w-[34px] transition ${cellCls} ${todayHighlight}">${val}</td>`;
+                    }
+
+                    visibleGrandTotal += rowTotal;
+                    bodyHtml += `<td class="sticky-col-total bg-emerald-50/80 border border-slate-200 text-center font-extrabold text-emerald-900">${rowTotal}h</td>`;
+                    bodyHtml += `</tr>`;
+                });
+            }
+            document.getElementById('timesheet-body').innerHTML = bodyHtml;
+
+            // Footer
+            let footHtml = `<tr class="bg-slate-100 border-t-2 border-slate-300 font-bold">`;
+            footHtml += `<td class="sticky-col-stt bg-slate-100 border border-slate-300"></td>`;
+            footHtml += `<td class="sticky-col-name bg-slate-100 border border-slate-300 px-3 py-2 text-right text-slate-800 uppercase text-[11px]">Tổng cộng giờ / ngày</td>`;
+            for (let d = 1; d <= 31; d++) {
+                if (d > daysInMonth) {
+                    footHtml += `<td class="border border-slate-300 bg-slate-200/70"></td>`;
+                } else {
+                    const tot = dailyTotals[d];
+                    footHtml += `<td class="border border-slate-300 text-center text-[11px] ${tot > 0 ? 'text-teal-900 font-extrabold' : 'text-slate-400'}">${tot > 0 ? tot : '-'}</td>`;
+                }
+            }
+            footHtml += `<td class="sticky-col-total bg-slate-900 text-white border border-slate-700 text-center font-extrabold py-2">${visibleGrandTotal}h</td>`;
+            footHtml += `</tr>`;
+            document.getElementById('timesheet-foot').innerHTML = footHtml;
+        }
+
+        function renderProfiles() {
+            const keyword = (document.getElementById('profile-search-input')?.value || '').trim().toLowerCase();
+            const list = getFilteredEmployees().filter(emp => {
+                if (!keyword) return true;
+                return (
+                    (emp.name || '').toLowerCase().includes(keyword) ||
+                    (emp.cardNo || '').toLowerCase().includes(keyword) ||
+                    (emp.phone || '').toLowerCase().includes(keyword)
+                );
+            });
+
+            // Bảng trên máy tính
+            const tbody = document.getElementById('profiles-table-body');
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-500 font-medium">Không tìm thấy hồ sơ nhân sự nào.</td></tr>`;
+            } else {
+                tbody.innerHTML = list.map((emp, idx) => {
+                    const badge = getTypeBadge(emp.type);
+                    const phoneHtml = emp.phone
+                        ? `<a href="tel:${escapeHtml(emp.phone)}" class="inline-flex items-center gap-1.5 text-blue-700 hover:underline font-bold"><i class="fa-solid fa-phone text-[10px]"></i>${escapeHtml(emp.phone)}</a>`
+                        : `<span class="text-slate-400 italic">Chưa cập nhật</span>`;
+                    const bankHtml = emp.bankAccount
+                        ? `<div class="flex items-center gap-2">
+                                <div>
+                                    <div class="font-bold text-slate-900">${escapeHtml(emp.bankAccount)}</div>
+                                    ${emp.bankName ? `<div class="text-[10px] text-slate-500">${escapeHtml(emp.bankName)}</div>` : ''}
+                                </div>
+                                <button onclick="copyToClipboard('${escapeHtml(emp.bankAccount)}', 'Đã sao chép STK: ${escapeHtml(emp.bankAccount)}')" title="Sao chép STK" class="p-1 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded no-print">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                           </div>`
+                        : `<span class="text-slate-400 italic">Chưa cập nhật</span>`;
+
+                    return `<tr class="border-b border-slate-200 hover:bg-slate-50">
+                        <td class="border border-slate-200 text-center font-bold text-slate-600 py-2.5">${idx + 1}</td>
+                        <td class="border border-slate-200 px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-bold text-slate-800">${escapeHtml(emp.cardNo || '—')}</span></td>
+                        <td class="border border-slate-200 px-3 py-2.5">
+                            <div class="font-bold text-slate-900">${escapeHtml(emp.name)}</div>
+                            <div class="text-[10px] text-slate-500">${escapeHtml(emp.role || 'Nhân viên bảo vệ')}</div>
+                        </td>
+                        <td class="border border-slate-200 px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 font-semibold">${escapeHtml(emp.target || DEFAULT_TARGET)}</span></td>
+                        <td class="border border-slate-200 px-3 py-2.5 text-center">
+                            <button onclick="cycleEmployeeType('${emp.id}')" class="text-[10px] font-bold px-2 py-0.5 rounded border ${badge.cls}">${badge.label}</button>
+                        </td>
+                        <td class="border border-slate-200 px-3 py-2.5">${phoneHtml}</td>
+                        <td class="border border-slate-200 px-3 py-2.5">${bankHtml}</td>
+                        <td class="border border-slate-200 px-2 py-2.5 text-center no-print">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="openEmployeeModal('${emp.id}')" title="Sửa hồ sơ" class="p-1.5 text-slate-500 hover:text-teal-700 hover:bg-teal-50 rounded-lg"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="confirmDeleteEmployee('${emp.id}')" title="Xóa nhân viên" class="p-1.5 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            // Dạng thẻ (Card) trên điện thoại
+            const cardsContainer = document.getElementById('profiles-cards-container');
+            if (list.length === 0) {
+                cardsContainer.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-xs text-slate-500 border border-slate-200">Không tìm thấy hồ sơ nhân sự nào.</div>`;
+            } else {
+                cardsContainer.innerHTML = list.map((emp, idx) => {
+                    const badge = getTypeBadge(emp.type);
+                    return `<div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-white">#${idx + 1}</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(emp.cardNo || 'Chưa có thẻ')}</span>
+                                    <button onclick="cycleEmployeeType('${emp.id}')" class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${badge.cls}">${badge.label}</button>
+                                </div>
+                                <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(emp.name)}</h4>
+                                <p class="text-[11px] text-slate-600">${escapeHtml(emp.role || 'Nhân viên bảo vệ')} • <span class="text-teal-700 font-semibold">${escapeHtml(emp.target || DEFAULT_TARGET)}</span></p>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="openEmployeeModal('${emp.id}')" class="p-1.5 bg-teal-50 text-teal-700 rounded-lg border border-teal-200"><i class="fa-solid fa-pen text-xs"></i></button>
+                                <button onclick="confirmDeleteEmployee('${emp.id}')" class="p-1.5 bg-rose-50 text-rose-700 rounded-lg border border-rose-200"><i class="fa-solid fa-trash text-xs"></i></button>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5 pt-2 border-t border-slate-100 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-slate-500"><i class="fa-solid fa-phone text-blue-600 mr-1"></i> SĐT:</span>
+                                ${emp.phone
+                                    ? `<a href="tel:${escapeHtml(emp.phone)}" class="font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">Gọi: ${escapeHtml(emp.phone)}</a>`
+                                    : `<span class="text-slate-400 italic">Chưa cập nhật</span>`}
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-slate-500"><i class="fa-solid fa-building-columns text-emerald-600 mr-1"></i> Ngân hàng:</span>
+                                ${emp.bankAccount
+                                    ? `<div class="flex items-center gap-1.5">
+                                            <span class="font-bold text-slate-900 text-right">${escapeHtml(emp.bankAccount)}${emp.bankName ? ` <span class="text-[11px] font-medium text-slate-500">(${escapeHtml(emp.bankName)})</span>` : ''}</span>
+                                            <button onclick="copyToClipboard('${escapeHtml(emp.bankAccount)}', 'Đã sao chép STK!')" class="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded"><i class="fa-regular fa-copy"></i></button>
+                                       </div>`
+                                    : `<span class="text-slate-400 italic">Chưa cập nhật</span>`}
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        function handleCellClick(empId, day) {
+            if (quickMode === 'POPUP') {
+                openCellModal(empId, day);
+            } else if (quickMode === 'CLEAR') {
+                applyCellValue(empId, day, '');
+            } else {
+                applyCellValue(empId, day, quickMode);
+            }
+        }
+
+        function applyCellValue(empId, day, val) {
+            pushHistorySnapshot();
+            const periodKey = getPeriodKey(currentYear, currentMonth);
+            if (!attendanceData[periodKey]) attendanceData[periodKey] = {};
+            if (!attendanceData[periodKey][empId]) attendanceData[periodKey][empId] = {};
+            if (val === '') {
+                delete attendanceData[periodKey][empId][String(day)];
+            } else {
+                attendanceData[periodKey][empId][String(day)] = String(val).toUpperCase();
+            }
+            saveData();
+            refreshAll();
+        }
+
+        // Modal chấm từng ô
+        function openCellModal(empId, day) {
+            const emp = employees.find(e => e.id === empId);
+            if (!emp) return;
+            activeCell = { empId, day };
+            document.getElementById('cell-modal-title').textContent = emp.name;
+            document.getElementById('cell-modal-subtitle').textContent = `Ngày ${day}/${currentMonth}/${currentYear} • ${emp.target || DEFAULT_TARGET}`;
+            document.getElementById('cell-custom-input').value = (attendanceData[getPeriodKey(currentYear, currentMonth)]?.[empId]?.[String(day)]) || '';
+            const modal = document.getElementById('cell-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCellModal() {
+            const modal = document.getElementById('cell-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeCell = null;
+        }
+
+        function selectCellModalValue(val) {
+            if (!activeCell) return;
+            applyCellValue(activeCell.empId, activeCell.day, val);
+            closeCellModal();
+        }
+
+        function saveCustomCellValue() {
+            if (!activeCell) return;
+            applyCellValue(activeCell.empId, activeCell.day, document.getElementById('cell-custom-input').value.trim());
+            closeCellModal();
+        }
+
+        // Modal thêm/sửa nhân viên
+        function openEmployeeModal(empId = null) {
+            const title = document.getElementById('employee-modal-title');
+            if (empId) {
+                const emp = employees.find(e => e.id === empId);
+                if (!emp) return;
+                title.textContent = 'Cập nhật hồ sơ nhân viên';
+                document.getElementById('emp-id-input').value = emp.id;
+                document.getElementById('emp-name-input').value = emp.name || '';
+                document.getElementById('emp-card-input').value = emp.cardNo || '';
+                document.getElementById('emp-target-input').value = emp.target || DEFAULT_TARGET;
+                document.getElementById('emp-role-input').value = emp.role || '';
+                document.getElementById('emp-type-input').value = emp.type || 'CHINH_THUC';
+                document.getElementById('emp-phone-input').value = emp.phone || '';
+                document.getElementById('emp-bank-acc-input').value = emp.bankAccount || '';
+                document.getElementById('emp-bank-name-input').value = emp.bankName || '';
+            } else {
+                title.textContent = 'Thêm nhân viên mới';
+                document.getElementById('emp-id-input').value = '';
+                document.getElementById('emp-name-input').value = '';
+                document.getElementById('emp-card-input').value = `PLH-${String(employees.length + 1).padStart(3, '0')}`;
+                document.getElementById('emp-target-input').value = currentTargetFilter !== 'ALL' ? currentTargetFilter : DEFAULT_TARGET;
+                document.getElementById('emp-role-input').value = 'Nhân viên bảo vệ';
+                document.getElementById('emp-type-input').value = 'CHINH_THUC';
+                document.getElementById('emp-phone-input').value = '';
+                document.getElementById('emp-bank-acc-input').value = '';
+                document.getElementById('emp-bank-name-input').value = '';
+            }
+            const modal = document.getElementById('employee-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('emp-name-input').focus(), 50);
+        }
+
+        function closeEmployeeModal() {
+            const modal = document.getElementById('employee-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveEmployeeForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('emp-id-input').value;
+            const name = document.getElementById('emp-name-input').value.trim();
+            const cardNo = document.getElementById('emp-card-input').value.trim().toUpperCase();
+            const target = document.getElementById('emp-target-input').value.trim() || DEFAULT_TARGET;
+            const role = document.getElementById('emp-role-input').value.trim();
+            const type = document.getElementById('emp-type-input').value;
+            const phone = document.getElementById('emp-phone-input').value.trim();
+            const bankAccount = document.getElementById('emp-bank-acc-input').value.trim();
+            const bankName = document.getElementById('emp-bank-name-input').value.trim();
+            if (!name) return;
+
+            pushHistorySnapshot();
+            if (!customTargets.includes(target)) customTargets.push(target);
+            if (id) {
+                const idx = employees.findIndex(emp => emp.id === id);
+                if (idx !== -1) {
+                    employees[idx] = { ...employees[idx], name, cardNo, target, role, type, phone, bankAccount, bankName };
+                    showToast(`Đã cập nhật hồ sơ: ${name}`);
+                }
+            } else {
+                employees.push({ id: 'emp_' + Date.now(), name, cardNo, target, role, type, phone, bankAccount, bankName });
+                showToast(`Đã thêm nhân viên: ${name}`);
+            }
+            saveData();
+            closeEmployeeModal();
+            refreshAll();
+        }
+
+        function confirmDeleteEmployee(empId) {
+            const emp = employees.find(e => e.id === empId);
+            if (!emp) return;
+            openConfirmModal(
+                'Xóa nhân viên',
+                `Bạn có chắc chắn muốn xóa nhân viên "${emp.name}" khỏi hệ thống? (Có thể nhấn Hoàn tác nếu xóa nhầm).`,
+                () => {
+                    pushHistorySnapshot();
+                    employees = employees.filter(e => e.id !== empId);
+                    saveData();
+                    refreshAll();
+                    showToast(`Đã xóa nhân viên: ${emp.name}`);
+                }
+            );
+        }
+
+        function openRestoreDefaultModal() {
+            openConfirmModal(
+                'Phục hồi dữ liệu cũ (mặc định)',
+                'Khôi phục lại danh sách 6 nhân sự mặc định của Chung cư Khuông Việt (PLH-001 đến PLH-006) cùng bảng chấm công mẫu Tháng 12/2026?',
+                () => {
+                    pushHistorySnapshot();
+                    employees = JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+                    attendanceData[getPeriodKey(2026, 12)] = getSampleAttendance2026_12();
+                    customTargets = [DEFAULT_TARGET];
+                    currentYear = 2026;
+                    currentMonth = 12;
+                    currentFilter = 'ALL';
+                    currentTargetFilter = 'ALL';
+                    document.getElementById('month-select').value = 12;
+                    document.getElementById('year-select').value = 2026;
+                    document.querySelectorAll('.filter-btn').forEach(btn => {
+                        btn.classList.toggle('active', btn.dataset.filter === 'ALL');
+                    });
+                    saveData();
+                    refreshAll();
+                    showToast('Đã phục hồi dữ liệu mẫu Tháng 12/2026!');
+                }
+            );
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        function executeConfirmAction() {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        }
+
+        // --- TAB 3: BÁO NGHỈ PHÉP & NGHỈ VIỆC ---
+        function formatDateVN(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
+        }
+
+        function setRequestFilter(filter) {
+            currentRequestFilter = filter;
+            document.querySelectorAll('.req-filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.reqFilter === filter);
+            });
+            renderRequests();
+        }
+
+        function toggleRequestDateFields() {
+            const type = document.getElementById('req-type-input').value;
+            const isResign = type === 'NGHI_VIEC';
+            document.getElementById('req-to-wrap').classList.toggle('hidden', isResign);
+            document.getElementById('req-to-input').required = !isResign;
+            document.getElementById('req-from-label').innerHTML = isResign
+                ? 'Ngày nghỉ chính thức <span class="text-rose-500">*</span>'
+                : 'Từ ngày <span class="text-rose-500">*</span>';
+            document.getElementById('request-modal-title').textContent = isResign ? 'Lập phiếu Báo Nghỉ Việc' : 'Lập phiếu Báo Nghỉ Phép';
+        }
+
+        function updateReqEmpInfo() {
+            const empId = document.getElementById('req-emp-input').value;
+            const emp = employees.find(e => e.id === empId);
+            const infoEl = document.getElementById('req-emp-info');
+            if (!emp) {
+                infoEl.textContent = '';
+                return;
+            }
+            infoEl.textContent = `Số thẻ NV: ${emp.cardNo || 'Chưa có'}  •  Mục tiêu: ${emp.target || DEFAULT_TARGET}`;
+        }
+
+        function openRequestModal(defaultType = 'NGHI_PHEP') {
+            if (employees.length === 0) {
+                showToast('Chưa có nhân viên nào để lập đơn!');
+                return;
+            }
+            const empSelect = document.getElementById('req-emp-input');
+            empSelect.innerHTML = employees.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
+
+            const todayStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(Math.min(new Date().getDate(), getDaysInMonth(currentYear, currentMonth))).padStart(2, '0')}`;
+            document.getElementById('req-type-input').value = defaultType;
+            document.getElementById('req-from-input').value = todayStr;
+            document.getElementById('req-to-input').value = todayStr;
+            document.getElementById('req-reason-input').value = '';
+            document.getElementById('req-status-input').value = 'PENDING';
+            toggleRequestDateFields();
+            updateReqEmpInfo();
+
+            const modal = document.getElementById('request-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRequestModal() {
+            const modal = document.getElementById('request-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function syncApprovedRequestToTimesheet(req) {
+            if (req.type === 'NGHI_PHEP') {
+                const start = new Date(req.fromDate + 'T00:00:00');
+                const end = new Date((req.toDate || req.fromDate) + 'T00:00:00');
+                for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                    const pKey = getPeriodKey(d.getFullYear(), d.getMonth() + 1);
+                    if (!attendanceData[pKey]) attendanceData[pKey] = {};
+                    if (!attendanceData[pKey][req.empId]) attendanceData[pKey][req.empId] = {};
+                    attendanceData[pKey][req.empId][String(d.getDate())] = 'P';
+                }
+            } else {
+                const emp = employees.find(e => e.id === req.empId);
+                if (emp) emp.type = 'NGHI_VIEC';
+                const start = new Date(req.fromDate + 'T00:00:00');
+                const y = start.getFullYear();
+                const m = start.getMonth() + 1;
+                const pKey = getPeriodKey(y, m);
+                const lastDay = getDaysInMonth(y, m);
+                if (!attendanceData[pKey]) attendanceData[pKey] = {};
+                if (!attendanceData[pKey][req.empId]) attendanceData[pKey][req.empId] = {};
+                for (let day = start.getDate(); day <= lastDay; day++) {
+                    attendanceData[pKey][req.empId][String(day)] = 'NV';
+                }
+            }
+        }
+
+        function saveRequestForm(e) {
+            e.preventDefault();
+            const type = document.getElementById('req-type-input').value;
+            const empId = document.getElementById('req-emp-input').value;
+            const emp = employees.find(x => x.id === empId);
+            if (!emp) return;
+
+            const fromDate = document.getElementById('req-from-input').value;
+            const toDate = type === 'NGHI_VIEC' ? fromDate : document.getElementById('req-to-input').value;
+            const reason = document.getElementById('req-reason-input').value.trim();
+            const status = document.getElementById('req-status-input').value;
+
+            if (type === 'NGHI_PHEP' && toDate < fromDate) {
+                showToast('Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu!');
+                return;
+            }
+
+            pushHistorySnapshot();
+            const newReq = {
+                id: 'req_' + Date.now(),
+                type,
+                empId: emp.id,
+                empName: emp.name,
+                cardNo: emp.cardNo || '',
+                target: emp.target || DEFAULT_TARGET,
+                fromDate,
+                toDate,
+                reason,
+                status,
+                createdAt: new Date().toLocaleDateString('vi-VN')
+            };
+            requestsData.unshift(newReq);
+            if (status === 'APPROVED') syncApprovedRequestToTimesheet(newReq);
+
+            saveData();
+            closeRequestModal();
+            switchTab('REQUESTS');
+            refreshAll();
+            showToast(status === 'APPROVED'
+                ? `Đã lập & duyệt phiếu, đồng bộ chấm công cho ${emp.name}!`
+                : `Đã lập phiếu ${type === 'NGHI_PHEP' ? 'Nghỉ phép' : 'Nghỉ việc'} cho ${emp.name}!`);
+        }
+
+        function approveRequest(reqId) {
+            const req = requestsData.find(r => r.id === reqId);
+            if (!req || req.status === 'APPROVED') return;
+            pushHistorySnapshot();
+            req.status = 'APPROVED';
+            syncApprovedRequestToTimesheet(req);
+            saveData();
+            refreshAll();
+            showToast(req.type === 'NGHI_PHEP'
+                ? `Đã duyệt & tự điền "P" cho ${req.empName}!`
+                : `Đã duyệt Nghỉ việc & tự điền "NV" cho ${req.empName}!`);
+        }
+
+        function rejectRequest(reqId) {
+            const req = requestsData.find(r => r.id === reqId);
+            if (!req) return;
+            pushHistorySnapshot();
+            req.status = 'REJECTED';
+            saveData();
+            refreshAll();
+            showToast(`Đã từ chối đơn của ${req.empName}.`);
+        }
+
+        function deleteRequest(reqId) {
+            pushHistorySnapshot();
+            requestsData = requestsData.filter(r => r.id !== reqId);
+            saveData();
+            refreshAll();
+            showToast('Đã xóa phiếu báo!');
+        }
+
+        function copyRequestZalo(reqId) {
+            const req = requestsData.find(r => r.id === reqId);
+            if (!req) return;
+            const statusText = req.status === 'APPROVED' ? 'ĐÃ DUYỆT' : (req.status === 'REJECTED' ? 'TỪ CHỐI' : 'CHỜ DUYỆT');
+            const typeText = req.type === 'NGHI_PHEP' ? 'BÁO NGHỈ PHÉP' : 'BÁO NGHỈ VIỆC';
+            const dateText = req.type === 'NGHI_PHEP'
+                ? `Từ ngày: ${formatDateVN(req.fromDate)} đến ${formatDateVN(req.toDate)}`
+                : `Ngày nghỉ chính thức: ${formatDateVN(req.fromDate)}`;
+
+            const msg = [
+                `[${typeText} - ${statusText}]`,
+                `CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ BẢO VỆ PHI LONG HẢI`,
+                `Mục tiêu: ${req.target}`,
+                `Nhân viên: ${req.empName}${req.cardNo ? ` (${req.cardNo})` : ''}`,
+                dateText,
+                `Lý do: ${req.reason}`
+            ].join('\n');
+
+            copyToClipboard(msg, 'Đã sao chép thông báo để gửi Zalo!');
+        }
+
+        function renderRequests() {
+            const pendingCount = requestsData.filter(r => r.status === 'PENDING').length;
+            const badgeEl = document.getElementById('pending-req-badge');
+            if (badgeEl) {
+                badgeEl.textContent = pendingCount;
+                badgeEl.classList.toggle('hidden', pendingCount === 0);
+            }
+
+            const container = document.getElementById('requests-list-container');
+            const filtered = requestsData.filter(r => {
+                if (currentRequestFilter === 'ALL') return true;
+                if (currentRequestFilter === 'NGHI_PHEP' || currentRequestFilter === 'NGHI_VIEC') return r.type === currentRequestFilter;
+                return r.status === currentRequestFilter;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-xl p-8 text-center border border-slate-200 text-slate-500 text-xs font-medium">Chưa có phiếu báo nghỉ phép / nghỉ việc nào phù hợp.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(r => {
+                const isLeave = r.type === 'NGHI_PHEP';
+                const typeBadge = isLeave
+                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-100 text-cyan-800 border border-cyan-300">Nghỉ phép</span>`
+                    : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300">Nghỉ việc</span>`;
+                const statusBadge = r.status === 'APPROVED'
+                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">Đã duyệt</span>`
+                    : r.status === 'REJECTED'
+                        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700 border border-slate-300">Từ chối</span>`
+                        : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">Chờ duyệt</span>`;
+                const dateLabel = isLeave
+                    ? `Từ <strong>${formatDateVN(r.fromDate)}</strong> đến <strong>${formatDateVN(r.toDate)}</strong>`
+                    : `Ngày nghỉ chính thức: <strong>${formatDateVN(r.fromDate)}</strong>`;
+
+                return `<div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1 text-xs">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${typeBadge} ${statusBadge}
+                            <span class="text-[10px] text-slate-400">Ngày lập: ${escapeHtml(r.createdAt || '')}</span>
+                        </div>
+                        <div class="text-sm font-extrabold text-slate-900">
+                            ${escapeHtml(r.empName)} ${r.cardNo ? `<span class="text-xs font-bold text-slate-500">(${escapeHtml(r.cardNo)})</span>` : ''}
+                        </div>
+                        <div class="text-slate-600">Mục tiêu: <span class="font-semibold text-teal-700">${escapeHtml(r.target)}</span> &nbsp;|&nbsp; ${dateLabel}</div>
+                        <div class="text-slate-700">Lý do: <span class="italic">${escapeHtml(r.reason)}</span></div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0 no-print">
+                        ${r.status === 'PENDING' ? `
+                            <button onclick="approveRequest('${r.id}')" class="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">Duyệt</button>
+                            <button onclick="rejectRequest('${r.id}')" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-200 hover:bg-slate-300 rounded-lg transition">Từ chối</button>
+                        ` : ''}
+                        <button onclick="copyRequestZalo('${r.id}')" class="px-3 py-1.5 text-xs font-semibold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-regular fa-copy"></i> Sao chép Zalo
+                        </button>
+                        <button onclick="deleteRequest('${r.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Xóa phiếu">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Xuất Excel (CSV UTF-8 BOM)
+        function exportCSV() {
+            const daysInMonth = getDaysInMonth(currentYear, currentMonth);
+            const periodAtt = attendanceData[getPeriodKey(currentYear, currentMonth)] || {};
+            let csv = '\uFEFF';
+            csv += `"CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ BẢO VỆ PHI LONG HẢI"\n`;
+            csv += `"QUẢN LÝ NHÂN SỰ & BẢNG CHẤM CÔNG THÁNG ${currentMonth}/${currentYear}"\n\n`;
+
+            const headers = ['STT', 'Số thẻ NV', 'Họ và tên', 'Chức vụ', 'Mục tiêu', 'Phân loại', 'SĐT', 'Ngân hàng', 'Số TK'];
+            for (let d = 1; d <= 31; d++) headers.push(`Ngày ${d}`);
+            headers.push('Tổng giờ');
+            csv += headers.map(h => `"${h}"`).join(',') + '\n';
+
+            getFilteredEmployees().forEach((emp, i) => {
+                const empAtt = periodAtt[emp.id] || {};
+                const badge = getTypeBadge(emp.type);
+                const row = [
+                    i + 1,
+                    emp.cardNo || '',
+                    emp.name,
+                    emp.role || '',
+                    emp.target || DEFAULT_TARGET,
+                    badge.label,
+                    emp.phone || '',
+                    emp.bankName || '',
+                    emp.bankAccount || ''
+                ];
+                let total = 0;
+                for (let d = 1; d <= 31; d++) {
+                    if (d > daysInMonth) {
+                        row.push('');
+                    } else {
+                        const val = empAtt[String(d)] || '';
+                        const num = parseFloat(val);
+                        if (!isNaN(num)) total += num;
+                        row.push(val);
+                    }
+                }
+                row.push(total);
+                csv += row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',') + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `QuanLyNhanSu_PhiLongHai_T${currentMonth}_${currentYear}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất file Excel (CSV) thành công!');
+        }
+
+        // Phím tắt ESC & Ctrl+Z
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeCellModal();
+                closeEmployeeModal();
+                closeAddTargetModal();
+                closeRequestModal();
+                closeConfirmModal();
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
+                e.preventDefault();
+                undoLastAction();
+            }
+        });
+
+        window.onload = function () {
+            loadData();
+            setQuickMode('POPUP');
+            updateUndoButton();
+            refreshAll();
+        };
+    </script>
+</body>
+</html>
